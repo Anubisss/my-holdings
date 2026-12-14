@@ -52,26 +52,30 @@ const formatAge = (iso: string): string => {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`;
 };
 
-// Alignment is kept out of the base classes: two conflicting text-* utilities
-// on one element resolve by stylesheet order, not class order.
+// The table uses border-separate (not border-collapse) so borders travel with the sticky
+// header row and name column; collapsed borders would scroll away underneath them.
+// Alignment and z-index are kept out of the base classes: two conflicting utilities on
+// one element (text-left + text-right, z-20 + z-30) resolve by stylesheet order, not by
+// class order, so each cell gets exactly one of each.
 const headBase =
-  'px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
-const bodyBase = 'px-3 py-2 text-sm whitespace-nowrap';
-const headCell = `${headBase} text-right`;
+  'sticky top-0 border-b border-slate-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400';
+const bodyBase =
+  'whitespace-nowrap border-t border-slate-100 px-3 py-2 text-sm dark:border-slate-800';
+// Header cells sit above the body as it scrolls up under them.
+const headCell = `${headBase} z-20 text-right`;
 const bodyCell = `${bodyBase} text-right`;
-// The name column is left-aligned and stays put while the figures scroll sideways on small
-// screens. Its divider is a 1px ::after line: borders on sticky cells scroll away under
-// border-collapse, and Chrome doesn't paint box-shadows on collapsed table cells.
-const stickyCell =
-  'sticky left-0 z-10 bg-white text-left after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 dark:bg-slate-900 dark:after:bg-slate-800';
+// The name column is left-aligned and stays put while the figures scroll sideways.
+const stickyCol =
+  'sticky left-0 border-r border-r-slate-200 bg-white text-left dark:border-r-slate-800 dark:bg-slate-900';
 
 const Row = ({ item, config }: { item: WatchlistPerformanceItem; config: AppConfig }) => {
   const { quote } = item;
   const name = item.displayName ?? item.ticker;
 
   return (
-    <tr className="border-t border-slate-100 dark:border-slate-800">
-      <td className={`${bodyBase} ${stickyCell}`}>
+    // The first row needs no top border: the header already draws one.
+    <tr className="[&:first-child>td]:border-t-0">
+      <td className={`${bodyBase} ${stickyCol} z-10`}>
         <div className="flex items-center gap-1">
           {item.pinned ? (
             <span aria-label="Pinned" title="Pinned" className="text-amber-500 dark:text-amber-400">
@@ -187,11 +191,19 @@ export const WatchlistPerformance = ({ config }: { config: AppConfig }) => {
           No watchlist items yet. Add tickers to your watchlist on the home page.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-white shadow-md ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-          <table className="w-full border-collapse">
+        // Scrolls both ways, capped at the screen height, so the header can stick to its top.
+        // Focusable so it can be scrolled with the keyboard (Chrome allows that by default,
+        // Safari doesn't).
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Watchlist performance table"
+          className="max-h-[calc(100dvh-2rem)] overflow-auto rounded-xl bg-white shadow-md ring-1 ring-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-slate-900 dark:ring-slate-800 dark:focus-visible:ring-indigo-400"
+        >
+          <table className="w-full border-separate border-spacing-0">
             <thead>
               <tr>
-                <th className={`${headBase} ${stickyCell}`}>Name</th>
+                <th className={`${headBase} ${stickyCol} z-30`}>Name</th>
                 <th className={headCell}>Price</th>
                 <th className={headCell}>1D</th>
                 {PERFORMANCE_PERIODS.map((period) => (
