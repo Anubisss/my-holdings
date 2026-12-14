@@ -5,6 +5,7 @@
 A simple, single-user web app to track your current stock portfolio.
 It stores accounts, cash balances, and stock holdings (positions).
 You can add stocks to your watchlist and notes to stocks.
+A watchlist performance page shows each watchlist item's current price and % change over 1D, 5D, 1M, 3M, 6M, YTD, 1Y and 5Y.
 Portfolio value is automatically saved and a Telegram daily summary (portfolio performance, watchlist, holdings) is sent every weekday after US market close (4:20 PM ET).
 Portfolio value history is visualized with interactive charts (portfolio value, relative performance, exchange rate) and can be imported from and exported to CSV.
 No login, no account/transaction history, just your current holdings.
@@ -103,6 +104,10 @@ Modals
 Portfolio history chart
 
 <a href=".github/readme_assets/portfolio-history-chart.png"><img src=".github/readme_assets/portfolio-history-chart.png" width="400" alt="Portfolio history chart"></a>
+
+Watchlist performance
+
+<a href=".github/readme_assets/watchlist-performance.png"><img src=".github/readme_assets/watchlist-performance.png" width="400" alt="Watchlist performance: % change per period"></a>
 
 Telegram daily notification
 

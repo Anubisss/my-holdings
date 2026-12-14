@@ -11,6 +11,7 @@ import type {
   PortfolioValueHistoryEntry,
   WatchlistInput,
   WatchlistItem,
+  WatchlistPerformanceItem,
 } from '../types';
 import { apiFetch, apiUploadCsv } from './client';
 
@@ -19,6 +20,7 @@ const configKey = ['config'] as const;
 const watchlistKey = ['watchlist'] as const;
 const summaryKey = ['summary'] as const;
 const notesKey = ['notes'] as const;
+const watchlistPerformanceKey = ['watchlist-performance'] as const;
 
 const REFETCH_INTERVAL = 20_000;
 
@@ -142,7 +144,10 @@ export const useCreateWatchlistItem = () => {
   return useMutation({
     mutationFn: (input: WatchlistInput) =>
       apiFetch<WatchlistItem>('/watchlist', { method: 'POST', body: JSON.stringify(input) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: watchlistKey }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: watchlistKey });
+      queryClient.invalidateQueries({ queryKey: watchlistPerformanceKey });
+    },
   });
 };
 
@@ -151,7 +156,10 @@ export const useUpdateWatchlistItem = () => {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: WatchlistInput }) =>
       apiFetch<WatchlistItem>(`/watchlist/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: watchlistKey }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: watchlistKey });
+      queryClient.invalidateQueries({ queryKey: watchlistPerformanceKey });
+    },
   });
 };
 
@@ -159,7 +167,10 @@ export const useDeleteWatchlistItem = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetch<void>(`/watchlist/${id}`, { method: 'DELETE' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: watchlistKey }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: watchlistKey });
+      queryClient.invalidateQueries({ queryKey: watchlistPerformanceKey });
+    },
   });
 };
 
@@ -194,3 +205,23 @@ export const useImportPortfolioHistory = () =>
   useMutation({
     mutationFn: (file: File) => apiUploadCsv('/portfolio-history/import', file),
   });
+
+export const useWatchlistPerformance = () =>
+  useQuery({
+    queryKey: watchlistPerformanceKey,
+    queryFn: () => apiFetch<WatchlistPerformanceItem[]>('/watchlist/performance'),
+    refetchInterval: REFETCH_INTERVAL,
+    refetchOnWindowFocus: true,
+  });
+
+/** Expires the server's cached price history for the watchlist and refetches it. */
+export const useRefreshWatchlistPerformance = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<WatchlistPerformanceItem[]>('/watchlist/performance/refresh', { method: 'POST' }),
+    // Drop any poll already in flight, so its pre-reload response can't land after ours.
+    onMutate: () => queryClient.cancelQueries({ queryKey: watchlistPerformanceKey }),
+    onSuccess: (data) => queryClient.setQueryData(watchlistPerformanceKey, data),
+  });
+};

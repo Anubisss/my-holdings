@@ -159,3 +159,13 @@ export type PortfolioSummary = {
     currencyChange: CurrencyChange | null;
   };
 };
+
+export const PERFORMANCE_PERIODS = ['5d', '1m', '3m', '6m', 'ytd', '1y', '5y'] as const;
+export type PerformancePeriod = (typeof PERFORMANCE_PERIODS)[number];
+
+export type WatchlistPerformanceItem = WatchlistItem & {
+  /** % change from each period's start close to the current price; null when unavailable. */
+  changes: Record<PerformancePeriod, number | null>;
+  /** When the cached price history was fetched (ISO), or null if it failed. */
+  historyFetchedAt: string | null;
+};

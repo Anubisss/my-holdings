@@ -10,6 +10,7 @@ import { PriceBoard } from './components/PriceBoard';
 import { ThemeToggle } from './components/ThemeToggle';
 import { Button, Spinner } from './components/ui';
 import { WatchlistEditor } from './components/WatchlistEditor';
+import { WatchlistPerformance } from './components/WatchlistPerformance';
 import { uniqueHoldings } from './lib/holdings';
 import { HoldingsBreakdown } from './components/HoldingsBreakdown';
 
@@ -25,22 +26,41 @@ const HistoryIcon = () => (
   </svg>
 );
 
+const PerformanceIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    className="h-5 w-5"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      d="M12.577 4.878a.75.75 0 01.919-.53l4.78 1.281a.75.75 0 01.531.919l-1.281 4.78a.75.75 0 01-1.449-.387l.81-3.022a19.407 19.407 0 00-5.594 5.203.75.75 0 01-1.139.093L7 10.06l-4.72 4.72a.75.75 0 01-1.06-1.061l5.25-5.25a.75.75 0 011.06 0l3.074 3.073a20.923 20.923 0 015.545-4.931l-3.042-.815a.75.75 0 01-.53-.919z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
+const navLinkClass =
+  'inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 sm:px-2.5';
+
 const AppHeader = () => (
-  <header className="mb-4 flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-    <div className="flex items-center gap-2.5">
-      <Link to="/" className="flex items-center gap-2.5" aria-label="Home">
-        <img src="/favicon.svg" alt="" className="h-8 w-8" />
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+  <header className="mb-4 flex items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="Home">
+        <img src="/favicon.svg" alt="" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
+        <h1 className="truncate text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
           MyHoldings
         </h1>
       </Link>
     </div>
-    <div className="flex items-center gap-2">
-      <Link
-        to="/history"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-        aria-label="Portfolio History"
-      >
+    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <Link to="/performance" className={navLinkClass} aria-label="Watchlist Performance">
+        <PerformanceIcon />
+        <span className="hidden sm:inline">Performance</span>
+      </Link>
+      <Link to="/history" className={navLinkClass} aria-label="Portfolio History">
         <HistoryIcon />
         <span className="hidden sm:inline">History</span>
       </Link>
@@ -157,6 +177,11 @@ const HistoryPage = () => {
   return config.data ? <PortfolioHistory config={config.data} /> : null;
 };
 
+const PerformancePage = () => {
+  const config = useConfig();
+  return config.data ? <WatchlistPerformance config={config.data} /> : null;
+};
+
 export const App = () => {
   const config = useConfig();
   const accounts = useAccounts();
@@ -187,6 +212,7 @@ export const App = () => {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/performance" element={<PerformancePage />} />
       </Routes>
       <AppFooter />
     </div>

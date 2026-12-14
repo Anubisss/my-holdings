@@ -8,6 +8,7 @@ import { db } from '../db/client.js';
 import { watchlist, type WatchlistRow } from '../db/schema.js';
 import { notFound } from '../lib/errors.js';
 import { pruneOrphanNote } from '../lib/notes.js';
+import { expirePriceHistory, emptyPeriodChanges, getPeriodChanges } from '../lib/price-history.js';
 import { getQuotes } from '../lib/quotes.js';
 import { createWatchlistItemSchema, idParamSchema, updateWatchlistItemSchema } from '../schemas.js';
 import { toWatchlistItemDto } from '../serialize.js';
@@ -22,8 +23,48 @@ const orderWatchlist = (rows: WatchlistRow[]): WatchlistRow[] =>
     return sortKey(a).localeCompare(sortKey(b));
   });
 
+/**
+ * Watchlist items with their quote plus % change over each lookback period
+ * (5D … 5Y). History comes from an in-memory cache (24h); the current price
+ * comes from the regular quote cache.
+ */
+const buildPerformance = async () => {
+  const rows = orderWatchlist(db.select().from(watchlist).all());
+  const tickers = rows.map((row) => row.ticker.toUpperCase());
+  const quotes = await getQuotes(tickers);
+  const prices = new Map(tickers.map((ticker) => [ticker, quotes.get(ticker)?.price ?? null]));
+  // Only valid tickers are worth a history request; Yahoo has nothing for the rest.
+  const changes = await getPeriodChanges(
+    tickers.filter((ticker) => quotes.get(ticker)?.valid),
+    prices,
+  );
+
+  return rows.map((row) => {
+    const ticker = row.ticker.toUpperCase();
+    return {
+      ...toWatchlistItemDto(row, quotes.get(ticker)),
+      ...(changes.get(ticker) ?? { changes: emptyPeriodChanges(), historyFetchedAt: null }),
+    };
+  });
+};
+
 export const registerWatchlistRoutes = (app: FastifyInstance): void => {
   const typed = app.withTypeProvider<ZodTypeProvider>();
+
+  typed.get('/api/watchlist/performance', async () => buildPerformance());
+
+  // Hard reload: expire the cached history for every watchlist ticker and fetch it again
+  // (the old history is only kept as a fallback if Yahoo fails).
+  typed.post('/api/watchlist/performance/refresh', async (request) => {
+    const tickers = db
+      .select({ ticker: watchlist.ticker })
+      .from(watchlist)
+      .all()
+      .map((row) => row.ticker);
+    expirePriceHistory(tickers);
+    request.log.info({ count: tickers.length }, 'Expired watchlist price history cache');
+    return buildPerformance();
+  });
 
   typed.get('/api/watchlist', async () => {
     const rows = orderWatchlist(db.select().from(watchlist).all());

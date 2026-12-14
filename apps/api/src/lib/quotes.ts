@@ -34,9 +34,10 @@ type CacheEntry = { quote: Quote; storedAt: number; expiresAt: number };
 
 const cache = new Map<string, CacheEntry>();
 
-// A single client instance is reused across requests. `suppressNotices` quiets
+// A single client instance is reused across requests (and by price-history.ts,
+// so Yahoo's cookie/crumb handshake happens once). `suppressNotices` quiets
 // the one-off survey log line the library prints on first use.
-const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
+export const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 const invalidQuote = (ticker: string): Quote => ({
   ticker,
